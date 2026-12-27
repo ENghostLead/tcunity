@@ -20,11 +20,11 @@ jobs:
         yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
         $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
         echo "sdk.dir=$ANDROID_HOME" > local.properties
-    - name: Install Gradle
+    - name: Install Gradle 7.5
       run: |
-        wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip -O gradle.zip
+        wget -q https://services.gradle.org/distributions/gradle-7.5-bin.zip -O gradle.zip
         sudo unzip -q gradle.zip -d /opt
-        sudo ln -sf /opt/gradle-8.7/bin/gradle /usr/local/bin/gradle
+        sudo ln -sf /opt/gradle-7.5/bin/gradle /usr/local/bin/gradle
         gradle --version
     - name: Unzip source
       run: |
