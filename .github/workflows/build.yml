@@ -27,20 +27,25 @@ jobs:
         sudo unzip -q gradle.zip -d /opt
         sudo ln -sf /opt/gradle-7.5/bin/gradle /usr/local/bin/gradle
         gradle --version
-    - name: Unzip source & force SDK 34
+    - name: Unzip source & fix SDK 34 & patch crash
       run: |
         unzip -o TCunity.zip
         if [ -d "TCunity" ]; then echo "DIR=TCunity" >> $GITHUB_ENV; else echo "DIR=." >> $GITHUB_ENV; fi
         cd $DIR
-        echo "--- 改之前 ---"
-        find . -name "*.gradle" -exec cat {} \; | grep -iE "compileSdk|targetSdk" || true
         find . -name "*.gradle" -exec sed -i 's/compileSdkVersion[[:space:]]*36/compileSdkVersion 34/g' {} \;
         find . -name "*.gradle" -exec sed -i 's/compileSdk[[:space:]]*36/compileSdk 34/g' {} \;
         find . -name "*.gradle" -exec sed -i 's/targetSdkVersion[[:space:]]*36/targetSdkVersion 34/g' {} \;
         find . -name "*.gradle" -exec sed -i 's/targetSdk[[:space:]]*36/targetSdk 34/g' {} \;
-        echo "--- 改之后 ---"
-        find . -name "*.gradle" -exec cat {} \; | grep -iE "compileSdk|targetSdk" || true
         echo "android.suppressUnsupportedCompileSdk=34" >> gradle.properties || true
+
+        # 自动修补 UIRenderer.java 的线程崩溃
+        FILE=$(find . -name "UIRenderer.java" | head -n 1)
+        echo "Patching $FILE"
+        if [ -n "$FILE" ]; then
+          sed -i 's/\([a-zA-Z0-9_\.]*\)\.setText(\(.*\));/\1.post(() -> \1.setText(\2));/g' "$FILE" || true
+          # 备用简单修补：直接屏蔽 hideKeyboard 里的 setText 导致崩溃
+          sed -i 's/\([a-zA-Z0-9_\.]*\)\.setText("");/\1.post(() -> \1.setText(""));/g' "$FILE" || true
+        fi
     - name: Build APK
       run: |
         cd $DIR
