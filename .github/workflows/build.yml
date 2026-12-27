@@ -9,7 +9,7 @@ jobs:
       with:
         distribution: 'temurin'
         java-version: '17'
-    - name: Install unzip & Android SDK
+    - name: Install unzip & Android SDK 34
       run: |
         sudo apt-get update
         sudo apt-get install -y unzip wget
@@ -20,21 +20,26 @@ jobs:
         yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
         $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
         echo "sdk.dir=$ANDROID_HOME" > local.properties
+        echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
     - name: Install Gradle 7.5
       run: |
         wget -q https://services.gradle.org/distributions/gradle-7.5-bin.zip -O gradle.zip
         sudo unzip -q gradle.zip -d /opt
         sudo ln -sf /opt/gradle-7.5/bin/gradle /usr/local/bin/gradle
         gradle --version
-    - name: Unzip source & fix SDK
+    - name: Unzip source & force SDK 34
       run: |
         unzip -o TCunity.zip
         if [ -d "TCunity" ]; then echo "DIR=TCunity" >> $GITHUB_ENV; else echo "DIR=." >> $GITHUB_ENV; fi
         cd $DIR
-        sed -i 's/compileSdk.*36/compileSdk 34/g' app/build.gradle || true
-        sed -i 's/targetSdk.*36/targetSdk 34/g' app/build.gradle || true
-        sed -i 's/compileSdkVersion.*36/compileSdkVersion 34/g' app/build.gradle || true
-        sed -i 's/targetSdkVersion.*36/targetSdkVersion 34/g' app/build.gradle || true
+        echo "--- 改之前 ---"
+        find . -name "*.gradle" -exec cat {} \; | grep -iE "compileSdk|targetSdk" || true
+        find . -name "*.gradle" -exec sed -i 's/compileSdkVersion[[:space:]]*36/compileSdkVersion 34/g' {} \;
+        find . -name "*.gradle" -exec sed -i 's/compileSdk[[:space:]]*36/compileSdk 34/g' {} \;
+        find . -name "*.gradle" -exec sed -i 's/targetSdkVersion[[:space:]]*36/targetSdkVersion 34/g' {} \;
+        find . -name "*.gradle" -exec sed -i 's/targetSdk[[:space:]]*36/targetSdk 34/g' {} \;
+        echo "--- 改之后 ---"
+        find . -name "*.gradle" -exec cat {} \; | grep -iE "compileSdk|targetSdk" || true
         echo "android.suppressUnsupportedCompileSdk=34" >> gradle.properties || true
     - name: Build APK
       run: |
