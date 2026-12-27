@@ -17,15 +17,26 @@ jobs:
         wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline.zip
         unzip -q cmdline.zip -d $ANDROID_HOME/cmdline-tools
         mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
-        yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+        yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
         $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-    - name: Unzip
-      run: unzip -o TCunity.zip
-    - name: Build
+        echo "sdk.dir=$ANDROID_HOME" > local.properties
+    - name: Install Gradle
       run: |
-        cd TCunity
-        gradle assembleDebug --no-daemon
+        wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip -O gradle.zip
+        sudo unzip -q gradle.zip -d /opt
+        sudo ln -sf /opt/gradle-8.7/bin/gradle /usr/local/bin/gradle
+        gradle --version
+    - name: Unzip source
+      run: |
+        unzip -o TCunity.zip
+        if [ -d "TCunity" ]; then echo "DIR=TCunity" >> $GITHUB_ENV; else echo "DIR=." >> $GITHUB_ENV; fi
+    - name: Build APK
+      run: |
+        cd $DIR
+        gradle assembleDebug --no-daemon --stacktrace
     - uses: actions/upload-artifact@v4
       with:
         name: app-debug
-        path: TCunity/app/build/outputs/apk/debug/*.apk
+        path: |
+          **/build/outputs/apk/debug/*.apk
+          **/build/outputs/apk/release/*.apk
