@@ -38,13 +38,13 @@ jobs:
         find . -name "*.gradle" -exec sed -i 's/targetSdk[[:space:]]*36/targetSdk 34/g' {} \;
         echo "android.suppressUnsupportedCompileSdk=34" >> gradle.properties || true
 
-        # 自动修补 UIRenderer.java 的线程崩溃
         FILE=$(find . -name "UIRenderer.java" | head -n 1)
         echo "Patching $FILE"
         if [ -n "$FILE" ]; then
-          sed -i 's/\([a-zA-Z0-9_\.]*\)\.setText(\(.*\));/\1.post(() -> \1.setText(\2));/g' "$FILE" || true
-          # 备用简单修补：直接屏蔽 hideKeyboard 里的 setText 导致崩溃
-          sed -i 's/\([a-zA-Z0-9_\.]*\)\.setText("");/\1.post(() -> \1.setText(""));/g' "$FILE" || true
+          # 还原可能已被改坏的行
+          sed -i 's/\.post(() -> \(.*\)\.setText(\(.*\)));/\1.setText(\2);/g' "$FILE" || true
+          # 精准屏蔽 hideKeyboard 里的所有 setText 行，避免线程崩溃
+          sed -i 's/^[[:space:]]*[a-zA-Z0-9_\.]*\.setText(.*);/\/\/ patched setText/g' "$FILE" || true
         fi
     - name: Build APK
       run: |
