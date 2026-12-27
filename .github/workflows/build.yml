@@ -26,10 +26,16 @@ jobs:
         sudo unzip -q gradle.zip -d /opt
         sudo ln -sf /opt/gradle-7.5/bin/gradle /usr/local/bin/gradle
         gradle --version
-    - name: Unzip source
+    - name: Unzip source & fix SDK
       run: |
         unzip -o TCunity.zip
         if [ -d "TCunity" ]; then echo "DIR=TCunity" >> $GITHUB_ENV; else echo "DIR=." >> $GITHUB_ENV; fi
+        cd $DIR
+        sed -i 's/compileSdk.*36/compileSdk 34/g' app/build.gradle || true
+        sed -i 's/targetSdk.*36/targetSdk 34/g' app/build.gradle || true
+        sed -i 's/compileSdkVersion.*36/compileSdkVersion 34/g' app/build.gradle || true
+        sed -i 's/targetSdkVersion.*36/targetSdkVersion 34/g' app/build.gradle || true
+        echo "android.suppressUnsupportedCompileSdk=34" >> gradle.properties || true
     - name: Build APK
       run: |
         cd $DIR
